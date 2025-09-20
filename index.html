@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Fényképezés és videózás – Szintenkénti kvíz (HU/EN)</title>
+  <style>
+    body{margin:0;background:#0b1020;color:#e5e7eb;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Inter,sans-serif}
+    .wrap{max-width:960px;margin:40px auto;padding:20px}
+    .card{background:rgba(17,24,39,.9);border:1px solid rgba(255,255,255,.08);border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.35);margin-bottom:20px}
+    header{display:flex;justify-content:space-between;align-items:center;padding:18px 20px;border-bottom:1px solid rgba(255,255,255,.08)}
+    h1{font-size:20px;margin:0}
+    h2{margin:10px 0}
+    .btn{cursor:pointer;border:1px solid rgba(255,255,255,.15);background:#0b1222;color:#e5e7eb;padding:8px 12px;border-radius:12px;transition:.15s;font-weight:600;margin:2px}
+    .btn:hover{border-color:#22d3ee}
+    .btn.primary{background:linear-gradient(180deg,#0ea5e9,#22d3ee);color:#06202a;border:none}
+    .btn.ghost{background:transparent}
+    .pill{font-size:12px;padding:5px 8px;border:1px solid rgba(255,255,255,.15);border-radius:999px}
+    .progress{height:10px;background:#0b1020;border-radius:999px;overflow:hidden;border:1px solid rgba(255,255,255,.08);margin:0 20px}
+    .bar{height:100%;width:0;background:linear-gradient(90deg,#22d3ee,#38bdf8);transition:width .3s ease}
+    .grid{display:grid;gap:16px;padding:20px}
+    .q{padding:16px;border:1px solid rgba(255,255,255,.08);border-radius:14px;transition:background .3s ease}
+    .q.answered{background:rgba(34,197,94,.08)}
+    .q h3{margin:0 0 10px;font-size:18px}
+    .answers{display:grid;gap:10px}
+    .opt{padding:12px;border:1px solid rgba(255,255,255,.12);border-radius:12px;cursor:pointer;background:#0f1324;transition:.15s}
+    .opt:hover{border-color:#22d3ee}
+    .opt.correct{border-color:rgba(34,197,94,.8);background:rgba(34,197,94,.1)}
+    .opt.wrong{border-color:rgba(239,68,68,.8);background:rgba(239,68,68,.08)}
+    .score{font-size:18px}
+    .hidden{display:none}
+    .level-header{padding:10px 20px;background:#1e293b;border-radius:12px;margin:20px 0;font-weight:600}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card" id="startCard" style="padding:20px">
+    <h2>🎓 Kvíz indítása</h2>
+    <p>Írd be a neved, majd válaszd a <strong>Start</strong> gombot. A rendszer a végén elmenti a nevet, a szintet és a pontszámot a böngésződbe.</p>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <input id="nameInput" placeholder="Felhasználónév / Your name" style="flex:1;min-width:240px;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:#0b1222;color:#e5e7eb" />
+      <button class="btn primary" id="startBtn">Start</button>
+      <button class="btn" id="toggleLangFromStart">HU / EN</button>
+    </div>
+  </div>
+
+  <div class="card hidden" id="quizCard">
+    <header style="display:flex;justify-content:space-between;align-items:center;padding:18px 20px;border-bottom:1px solid rgba(255,255,255,.08)">
+      <h1>📸🎬 Fényképezés és videózás – Szintenkénti kvíz</h1>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="pill" id="userPill">—</span>
+        <button class="btn" id="btnHU">HU</button>
+        <button class="btn ghost" id="btnEN">EN</button>
+      </div>
+    </header>
+    <div class="progress"><div class="bar" id="bar"></div></div>
+    <div id="quiz"></div>
+    <div style="padding:14px;display:flex;justify-content:space-between;align-items:center">
+      <div style="display:flex;gap:8px;align-items:center"><span class="pill" id="countPill">0 / 0</span><span class="pill" id="levelPill">BEGINNER</span></div>
+      <div style="display:flex;gap:8px">
+        <button class="btn" id="finish">Eredmény / Results</button>
+        <button class="btn" id="retry">Újrakezd / Retry</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="resultCard" class="card hidden" style="padding:20px">
+    <h2>✅ Eredmény / Results</h2>
+    <div class="score" id="scoreText">0 / 0</div>
+    <div class="grid" id="review"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+      <button class="btn" id="exportCSV">Export CSV</button>
+      <button class="btn" id="clearResults">Helyi eredmények törlése</button>
+    </div>
+  </div>
+
+  <div class="card" id="historyCard" style="padding:20px">
+    <h2>📜 Eredménytörténet (csak ezen az eszközön)</h2>
+    <div id="history"></div>
+  </div>
+</div>
+<script>
+// ====== Teljes kérdésbank (10-10-10 kérdés) ======
+const LEVELS={
+  beginner:[
+    {huQ:"Mi a fényképezés alapja?",enQ:"What is the basis of photography?",optsHU:["Színek keverése","Fény rögzítése egy felületen","Mozgás megállítása"],optsEN:["Mixing colors","Capturing light on a surface","Freezing motion"],correct:[1]},
+    {huQ:"Melyik formátum ad nagyobb szerkesztési szabadságot?",enQ:"Which format offers more editing flexibility?",optsHU:["JPG","RAW","PNG"],optsEN:["JPG","RAW","PNG"],correct:[1]},
+    {huQ:"Mi az ISO szerepe?",enQ:"What does ISO control?",optsHU:["Fényérzékenység","Rekesz","Záridő"],optsEN:["Light sensitivity","Aperture","Shutter speed"],correct:[0]},
+    {huQ:"Mi a fehéregyensúly feladata?",enQ:"What is white balance for?",optsHU:["Színek természetessé tétele","Élesség növelése","Zaj csökkentése"],optsEN:["Making colors natural","Sharpening","Noise reduction"],correct:[0]},
+    {huQ:"Melyik a szokásos filmes frame rate?",enQ:"What is the standard film frame rate?",optsHU:["24 fps","30 fps","60 fps"],optsEN:["24 fps","30 fps","60 fps"],correct:[0]},
+    {huQ:"Mit ad a slow-motion effekt?",enQ:"What does slow motion provide?",optsHU:["Idő nyújtása több fps-sel","Kevesebb fény a szenzoron","Fekete-fehér kép"],optsEN:["Stretching time with more fps","Less light","Black & white"],correct:[0]},
+    {huQ:"Mi a gimbal szerepe?",enQ:"What is a gimbal for?",optsHU:["Stabilizálás","Zoomolás","Fényerő növelése"],optsEN:["Stabilization","Zooming","Brightness"],correct:[0]},
+    {huQ:"Mi a harmadolás szabálya?",enQ:"What is the rule of thirds?",optsHU:["A kép három részre osztása, téma a vonalak mentén","Téma mindig középen","Három kattintás"],optsEN:["Divide frame into thirds, place subject on lines","Always center subject","Click three times"],correct:[0]},
+    {huQ:"Mikor kell állvány?",enQ:"When do you need a tripod?",optsHU:["Éjszakai hosszú záridőnél","Nappali portrénál","Szelfinél"],optsEN:["Night long exposure","Daylight portrait","Selfie"],correct:[0]},
+    {huQ:"Melyik képarány jellemző a mozira?",enQ:"Which aspect ratio is common in cinema?",optsHU:["21:9","4:3","1:1"],optsEN:["21:9","4:3","1:1"],correct:[0]}
+  ],
+  advanced:[
+    {huQ:"Mi a 180°-os zárszabály videóban?",enQ:"What is the 180° shutter rule in video?",optsHU:["Záridő = képkocka-idő duplája","ISO legyen 180","Rekesz f/1.8"],optsEN:["Shutter = 2x frame duration","ISO=180","Aperture f/1.8"],correct:[0]},
+    {huQ:"Melyik beállítás befolyásolja leginkább a mélységélességet?",enQ:"Which affects depth of field most?",optsHU:["Rekesz","ISO","Záridő"],optsEN:["Aperture","ISO","Shutter"],correct:[0]},
+    {huQ:"Mi a RAW videó előnye?",enQ:"What is RAW video advantage?",optsHU:["Nagy szerkesztési tartalék","Kisebb fájl","Gyors feltöltés"],optsEN:["Editing flexibility","Smaller file","Faster upload"],correct:[0]},
+    {huQ:"Mi az LUT szerepe?",enQ:"What is LUT for?",optsHU:["Színkorrekció","Hangfelvétel","Stabilizálás"],optsEN:["Color grading","Audio recording","Stabilization"],correct:[0]},
+    {huQ:"Melyik objektív ad nagylátószöget?",enQ:"Which lens is wide angle?",optsHU:["16mm","50mm","200mm"],optsEN:["16mm","50mm","200mm"],correct:[0]},
+    {huQ:"Mi a bitrate szerepe?",enQ:"What does bitrate affect?",optsHU:["Minőség és fájlméret","Élesség","Fókusz"],optsEN:["Quality & file size","Sharpness","Focus"],correct:[0]},
+    {huQ:"Mi a proxy videó?",enQ:"What is proxy video?",optsHU:["Alacsony felbontású másolat szerkesztéshez","HDR videó","Színszűrő"],optsEN:["Low-res editing copy","HDR video","Color filter"],correct:[0]},
+    {huQ:"Mit jelent az fps?",enQ:"What is fps?",optsHU:["Képkockák száma másodpercenként","Felbontás","Fényerő"],optsEN:["Frames per second","Resolution","Brightness"],correct:[0]},
+    {huQ:"Melyik világítás kemény árnyékot ad?",enQ:"Which light gives hard shadows?",optsHU:["Kis fényforrás","Nagy softbox","Diffúz fény"],optsEN:["Small light source","Large softbox","Diffuse light"],correct:[0]},
+    {huQ:"Mi a zebra mintázat?",enQ:"What is zebra pattern?",optsHU:["Kiégett részek jelzése","Autofókusz segéd","Színtelítettség"],optsEN:["Highlight warning","AF aid","Saturation"],correct:[0]}
+  ],
+  pro:[
+    {huQ:"Mi a log gamma profil előnye?",enQ:"Advantage of log gamma?",optsHU:["Nagy dinamika-tartomány","Kisebb fájl","Gyors render"],optsEN:["Wide dynamic range","Smaller file","Fast render"],correct:[0]},
+    {huQ:"Mi a dual native ISO előnye?",enQ:"Benefit of dual native ISO?",optsHU:["Jobb sötétben","Kisebb mélységélesség","Gyors sorozat"],optsEN:["Better low-light","Shallower DOF","Faster burst"],correct:[0]},
+    {huQ:"Mi a rolling shutter?",enQ:"What is rolling shutter?",optsHU:["Vonalak torzulása","Színhiba","Zaj"],optsEN:["Distorted lines","Color error","Noise"],correct:[0]},
+    {huQ:"Melyik codec jó vágáshoz?",enQ:"Which codec is best for editing?",optsHU:["ProRes","MP4","GIF"],optsEN:["ProRes","MP4","GIF"],correct:[0]},
+    {huQ:"Mit jelent a focus peaking?",enQ:"What is focus peaking?",optsHU:["Éles terület kiemelése","Hang erősítése","Képstabilizálás"],optsEN:["Highlight sharp areas","Audio boost","Stabilization"],correct:[0]},
+    {huQ:"Mi az anamorfikus lencse hatása?",enQ:"Effect of anamorphic lens?",optsHU:["Széles kép és csíkok","Zaj csökken","Színtelítettség"],optsEN:["Wide frame & flares","Noise reduction","Saturation"],correct:[0]},
+    {huQ:"Mi a waveform monitor feladata?",enQ:"What is waveform monitor for?",optsHU:["Fényerő szint ellenőrzés","Hanghullám","Fókusz segéd"],optsEN:["Check luminance","Audio wave","Focus aid"],correct:[0]},
+    {huQ:"Mi a timecode szerepe?",enQ:"What is timecode for?",optsHU:["Klippek szinkronizálása","Élességállítás","Felbontás növelése"],optsEN:["Sync clips","Focusing","Increase resolution"],correct:[0]},
+    {huQ:"Mit jelent a 4:2:2 mintavételezés?",enQ:"What is 4:2:2 sampling?",optsHU:["Több színinformáció","Kevesebb adat","Hang tömörítés"],optsEN:["More color info","Less data","Audio compression"],correct:[0]},
+    {huQ:"Mi a HDR videó előnye?",enQ:"Benefit of HDR video?",optsHU:["Nagyobb kontraszt és részlet","Kisebb fájl","Egyszerű szerkesztés"],optsEN:["More contrast & detail","Smaller file","Easy editing"],correct:[0]}
+  ]
+};
+
+// ====== Állapot ======
+let lang='hu';let answered=new Map();let currentLevel='beginner';let currentUser='';
+const $=s=>document.querySelector(s);
+
+// ====== Eredmények mentése (localStorage) ======
+const STORAGE_KEY='photoquiz_results_v1';
+function saveResult(record){
+  const list=JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]');
+  list.push(record);
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(list));
+  renderHistory();
+}
+function renderHistory(){
+  const host=$('#history');
+  const list=JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]').slice().reverse();
+  if(!list.length){host.innerHTML='<p class="pill">Még nincs mentett eredmény.</p>';return}
+  const rows=list.map(r=>`<tr><td>${r.name}</td><td>${r.level.toUpperCase()}</td><td>${r.score}/${r.total}</td><td>${new Date(r.ts).toLocaleString()}</td></tr>`).join('');
+  host.innerHTML=`<div style="overflow:auto"><table style="width:100%;border-collapse:collapse">
+    <thead><tr><th style="text-align:left;padding:6px 8px">Név</th><th style="text-align:left;padding:6px 8px">Szint</th><th style="text-align:left;padding:6px 8px">Pont</th><th style="text-align:left;padding:6px 8px">Dátum</th></tr></thead>
+    <tbody>${rows}</tbody></table></div>`;
+}
+function exportCSV(){
+  const list=JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]');
+  const header=['name','level','score','total','timestamp'];
+  const body=list.map(r=>[r.name,r.level,r.score,r.total,new Date(r.ts).toISOString()].join(','));
+  const csv=[header.join(','),...body].join('\n');
+  const blob=new Blob([csv],{type:'text/csv'});const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download='photoquiz_results.csv';a.click();
+}
+function clearResults(){localStorage.removeItem(STORAGE_KEY);renderHistory();}
+
+// ====== Render ======
+function render(){
+  const quiz=$('#quiz');quiz.innerHTML='';
+  const questions=LEVELS[currentLevel];
+  const correctCount=[...answered.entries()].filter(([key,a])=>a.correct && key.startsWith(currentLevel+':')).length;
+  $('#countPill').textContent=`${correctCount} jó válasz / ${questions.length}`;
+  $('#levelPill').textContent=currentLevel.toUpperCase();
+  $('#bar').style.width=`${(correctCount/questions.length)*100}%`;
+  quiz.innerHTML=`<div class='level-header'>${currentLevel.toUpperCase()} szint</div>`;
+  questions.forEach((q,i)=>{
+    const title=lang==='hu'?q.huQ:q.enQ;const opts=lang==='hu'?q.optsHU:q.optsEN;
+    const key=currentLevel+':'+i;
+    const div=document.createElement('div');div.className='q';
+    if(answered.has(key))div.classList.add('answered');
+    div.innerHTML=`<h3>${i+1}. ${title} <span class=\"pill\">⏱ 15s</span></h3>`;
+    const ans=document.createElement('div');ans.className='answers';
+    opts.forEach((t,k)=>{
+      const b=document.createElement('div');b.className='opt';b.textContent=t;
+      b.onclick=()=>pick(key,k,b,q);
+      if(answered.has(key)) b.style.pointerEvents='none';
+      ans.appendChild(b);
+    });
+    div.appendChild(ans);
+    quiz.appendChild(div);
+  });
+}
+
+function pick(key,k,el,q){
+  if(answered.has(key))return;
+  const ok=q.correct.includes(k);
+  answered.set(key,{picked:k,correct:ok});
+  el.classList.add(ok? 'correct':'wrong');
+  render();
+}
+
+function setLang(l){lang=l;$('#btnHU').classList.toggle('ghost',l!=='hu');$('#btnEN').classList.toggle('ghost',l!=='en');render()}
+
+function finish(){
+  const questions=LEVELS[currentLevel];
+  const correct=[...answered.entries()].filter(([key,v])=>key.startsWith(currentLevel+':') && v.correct).length;
+  const total=questions.length;
+  $('#scoreText').textContent=`${currentLevel.toUpperCase()} szint pontszám: ${correct} / ${total}`;
+  saveResult({name:currentUser,level:currentLevel,score:correct,total,ts:Date.now()});
+  // Szintlépés
+  if(correct>=6){
+    if(currentLevel==='beginner'){currentLevel='advanced';alert('🎉 Gratu! Tovább a HALADÓ szintre.');}
+    else if(currentLevel==='advanced'){currentLevel='pro';alert('🎉 Gratu! Tovább a PROFI szintre.');}
+    else alert('🏁 Gratu! Végigvitted a PROFI szintet.');
+  }
+  // Eredménynézet megjelenítése
+  const rev=$('#review');rev.innerHTML='';
+  LEVELS[currentLevel].forEach((q,i)=>{ /* preview current level next */ });
+  $('#resultCard').classList.remove('hidden');
+  render();
+}
+
+// ====== Start & UI hookup ======
+$('#btnHU').onclick=()=>setLang('hu');
+$('#btnEN').onclick=()=>setLang('en');
+$('#finish').onclick=finish;
+$('#retry').onclick=()=>{answered.clear();currentLevel='beginner';$('#resultCard').classList.add('hidden');render()}
+$('#exportCSV').onclick=exportCSV;
+$('#clearResults').onclick=clearResults;
+$('#toggleLangFromStart').onclick=()=>{setLang(lang==='hu'?'en':'hu')};
+
+$('#startBtn').onclick=()=>{
+  const name=$('#nameInput').value.trim();
+  if(!name){alert('Kérlek add meg a neved. / Please enter your name.');return}
+  currentUser=name;$('#userPill').textContent=name;
+  $('#startCard').classList.add('hidden');
+  $('#quizCard').classList.remove('hidden');
+  renderHistory();
+  render();
+};
+
+// Init
+setLang('hu');
+renderHistory();
+</script>
+</body>
+</html>
